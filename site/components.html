@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blood ui.kit Components — blood.forge</title>
+  <meta name="description" content="MUI-style component catalog for Blood's built-in pkg/ui and ui.kit library with live WebAssembly previews, API signatures, and copyable Blood code." />
+  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="components.css" />
+</head>
+<body class="docs-body">
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="index.html" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">blood<span class="brand-accent">.forge</span></span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html#showcase">UI Showcase</a>
+        <a href="components.html" class="nav-active">Components</a>
+        <a href="index.html#demo-3d">3D Demo</a>
+        <a href="index.html#tools">Tools</a>
+        <a href="https://github.com/samyem/blood-forge" class="nav-cta" target="_blank" rel="noopener">GitHub ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <div class="docs-layout">
+    <aside class="docs-sidebar" aria-label="Component navigation">
+      <div class="sidebar-top">
+        <div class="sidebar-version">pkg/ui · ui.kit <span>v0.0.30</span></div>
+        <input id="comp-search" class="sidebar-search" type="search" placeholder="Filter components..." aria-label="Filter components" />
+      </div>
+      <nav id="comp-sidebar"></nav>
+    </aside>
+
+    <main class="docs-main" id="comp-main">
+      <div class="comp-header">
+        <div class="comp-breadcrumb">
+          <span>Components</span>
+          <span>/</span>
+          <span id="comp-cat">Inputs</span>
+        </div>
+        <div class="comp-title-row">
+          <h1 id="comp-title">Button</h1>
+          <a id="comp-source-link" class="comp-source-link" href="#" target="_blank" rel="noopener">View in anomalyco/blood ↗</a>
+        </div>
+        <p id="comp-desc" class="comp-desc"></p>
+      </div>
+
+      <section class="doc-card">
+        <div class="doc-card-head">
+          <span class="doc-card-title">API Signature</span>
+          <button class="copy-btn" id="copy-sig-btn" type="button">Copy</button>
+        </div>
+        <pre class="cmd-pre"><code id="comp-sig"></code></pre>
+      </section>
+
+      <section class="doc-card">
+        <div class="doc-card-head">
+          <span class="doc-card-title" id="comp-code-title">Usage Example (Blood)</span>
+          <button class="copy-btn" id="copy-code-btn" type="button">Copy Code</button>
+        </div>
+        <pre class="cmd-pre"><code id="comp-code"></code></pre>
+      </section>
+
+      <section class="doc-card" id="comp-props-section">
+        <div class="doc-card-head">
+          <span class="doc-card-title">Props &amp; Variants</span>
+        </div>
+        <div class="table-wrap">
+          <table class="props-table">
+            <thead>
+              <tr>
+                <th>Name</th>
+                <th>Type / Values</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody id="comp-props"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="doc-card">
+        <div class="doc-card-head">
+          <span class="doc-card-title" id="comp-preview-title">Live Blood WebAssembly Preview</span>
+          <a id="comp-preview-open" class="preview-open-link" href="wasm/index.html" target="_blank" rel="noopener">Open fullscreen ↗</a>
+        </div>
+        <p class="comp-preview-hint" id="comp-preview-hint"></p>
+        <iframe id="comp-preview-frame" class="wasm-frame comp-iframe" src="wasm/index.html" title="Live Blood WebAssembly Preview" loading="lazy"></iframe>
+      </section>
+    </main>
+  </div>
+
+  <script src="components.js"></script>
+</body>
+</html>

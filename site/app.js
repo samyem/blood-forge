@@ -95,3 +95,107 @@ copyBtn.addEventListener('click', async () => {
 });
 
 setPlatform('wasm');
+
+// Showcase source code viewer (mirrors tools/ui-showcase)
+const SHOWCASE_SRC = {
+  ui: `namespace ui_showcase
+
+@derive(Copy, Eq)
+pub enum Tab { Overview, Inputs, Feedback, Canvas }
+
+@derive(Copy, Eq)
+pub enum Msg {
+    SelectTab(Tab)
+    ToggleTheme
+    Inc
+    Dec
+    Reset
+    ToggleCheckA
+    SelectProfile(Profile)
+    ProgressDown
+    ProgressUp
+    Noop
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let tok: ui.tokens.Theme = if s.dark { .Dark } else { .Light }
+    let t = if s.dark { ui.Theme.dark() } else { ui.Theme.light() }
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(24.0) })
+    let card = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(16.0), radius: 10.0 })
+
+    v.col("root", ui.Box { h: .Fill, gap: 16.0, style: root }) { mut v =>
+        v.row("toolbar", ui.Box { gap: 8.0, align: .Center, justify: .SpaceBetween }) { mut v =>
+            // 4 tab buttons + Dark mode switch
+            ui.kit.switch(mut v, "theme_switch", "Dark mode", s.dark, Msg.ToggleTheme, tok)
+        }
+        v.col("body", ui.Box { h: .Fill, gap: 14.0, style: card }) { mut v =>
+            match s.tab {
+                .Overview => { /* buttons, 6 badge tones, kbd chips */ }
+                .Inputs   => { /* counter, checkboxes, radio_row */ }
+                .Feedback => { /* progress_bar, meter, spinner */ }
+                .Canvas   => { /* v.canvas: quad_bezier, line, ring, arc */ }
+            }
+        }
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("Blood UI Showcase", 760.0, 560.0, State {}, draw, on)
+    }
+}`,
+  web: `// Thin WebAssembly export wrapper binding ui_showcase to ui.web.Surface
+namespace ui_showcase
+
+struct WebState {
+    model: State
+    surface: ui.web.Surface<Msg>
+}
+
+fn on_web(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    on(mut s, move msg, mut cmds)
+    move cmds
+}
+
+@export("open_surface")
+pub fn open_surface(width: f32, height: f32, reduced: bool) -> u64 {
+    std.hot.box_new<WebState>(WebState {
+        model: State {}
+        surface: ui.web.Surface.open<Msg>(width, height, reduced)
+    })
+}
+
+@export("step_surface")
+pub fn step_surface(
+    handle: u64, now_ns: u64, kind: u32, mods: u32, a: i32, b: i32, mut header: [u32],
+) -> u32 {
+    let .Some(s) = std.hot.try_box_take<WebState>(handle) else { return 0u32 }
+    defer { std.hot.box_put<WebState>(handle, move s) }
+    let h = s.surface.step_with(mut s.model, now_ns, kind, mods, a, b, draw, on_web)
+    ui.web.write_header(h, mut header)
+}`,
+};
+
+const srcCodeEl = document.getElementById('showcase-source-code');
+const copySrcBtn = document.getElementById('copy-showcase-src');
+if (srcCodeEl) {
+  const setSrc = (k) => {
+    srcCodeEl.textContent = SHOWCASE_SRC[k] || SHOWCASE_SRC.ui;
+    document.querySelectorAll('.source-tab').forEach((b) => b.classList.toggle('active', b.dataset.src === k));
+  };
+  document.querySelectorAll('.source-tab').forEach((b) => {
+    b.addEventListener('click', () => setSrc(b.dataset.src));
+  });
+  if (copySrcBtn) {
+    copySrcBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(srcCodeEl.textContent);
+        copySrcBtn.textContent = 'Copied!';
+        setTimeout(() => { copySrcBtn.textContent = 'Copy'; }, 1200);
+      } catch {
+        copySrcBtn.textContent = 'Select & copy';
+      }
+    });
+  }
+  setSrc('ui');
+}

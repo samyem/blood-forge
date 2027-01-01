@@ -16,6 +16,7 @@
       </a>
       <nav class="nav" aria-label="Primary">
         <a href="#showcase">UI Showcase</a>
+        <a href="components.html">Components</a>
         <a href="#demo-3d">3D Demo</a>
         <a href="#platforms">Platforms</a>
         <a href="#tools">Tools</a>
@@ -118,6 +119,21 @@
           </div>
           <iframe src="wasm/index.html" class="wasm-frame" title="Blood UI Showcase (Live WebAssembly)" loading="eager"></iframe>
         </div>
+
+        <details class="source-details">
+          <summary class="source-summary">
+            <span>&lt;/&gt; View Corresponding Blood Source Code</span>
+            <a href="components.html" class="tool-link-primary">Browse All Components →</a>
+          </summary>
+          <div class="source-bar">
+            <div class="source-tabs">
+              <button type="button" class="source-tab active" data-src="ui">ui_showcase.blood</button>
+              <button type="button" class="source-tab" data-src="web">web_surface.blood</button>
+            </div>
+            <button type="button" class="copy-btn" id="copy-showcase-src">Copy</button>
+          </div>
+          <pre class="cmd-pre"><code id="showcase-source-code"></code></pre>
+        </details>
       </div>
     </section>
 
