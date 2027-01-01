@@ -1,5 +1,7 @@
 # blood.forge
 
+**Live site:** https://samyem.github.io/blood-forge/
+
 A community tech resource website and collection of open-source **native + WebAssembly** tools built with the [Blood](https://blood-lang.org/) programming language (`v0.0.30`).
 
 ## Layout

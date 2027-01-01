@@ -120,7 +120,8 @@
             <div class="preview-controls-row">
               <div class="segmented" role="tablist" aria-label="Showcase tabs">
                 <button class="seg-btn active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
-                <button class="seg-btn" role="tab" aria-selected="false" data-tab="controls">Controls</button>
+                <button class="seg-btn" role="tab" aria-selected="false" data-tab="inputs">Inputs</button>
+                <button class="seg-btn" role="tab" aria-selected="false" data-tab="feedback">Feedback</button>
                 <button class="seg-btn" role="tab" aria-selected="false" data-tab="canvas">Canvas</button>
               </div>
 
@@ -133,35 +134,126 @@
 
             <!-- Overview panel -->
             <div class="tab-panel active" data-panel="overview">
-              <h3>One Blood codebase. Native GPU on every device.</h3>
+              <h3>ui.kit Widget Gallery</h3>
               <p>
-                Unlike Electron or Tauri, <code>pkg/ui</code> renders directly on the GPU using platform-native APIs (Direct3D 12 on Windows, Metal on macOS, Vulkan via wgpu on Linux and Android) and exports a zero-import WebAssembly surface for the browser.
+                Built with Blood's <code>pkg/ui</code> and <code>ui.kit</code>. Explore buttons, badges, keyboard chips, accordions, inputs, sliders, progress/meters, spinners, skeletons, toasts, modal dialogs, and vector canvas drawing.
               </p>
-              <div class="overview-cards">
-                <div class="mini-card">
-                  <strong>Typed Elm Architecture</strong>
-                  <span>Pure <code>draw(s, mut v)</code> + message handler <code>on(mut s, move msg, mut cmds)</code>.</span>
+
+              <div class="widget-section">
+                <span class="widget-label">Buttons (<code>ui.kit.button</code>)</span>
+                <div class="widget-row">
+                  <button class="ui-btn ui-btn-accent" type="button">Primary</button>
+                  <button class="ui-btn" type="button">Secondary</button>
+                  <button class="ui-btn ui-btn-ghost" type="button">Ghost</button>
+                  <button class="ui-btn ui-btn-danger" type="button">Danger</button>
+                  <button class="ui-btn" type="button" disabled>Disabled</button>
                 </div>
-                <div class="mini-card">
-                  <strong>Headless Unit Tests</strong>
-                  <span>Test interactions without a window via <code>ui.FakeShell</code> and <code>ui.OutlineText</code>.</span>
+              </div>
+
+              <div class="widget-section">
+                <span class="widget-label">Badges &amp; Keyboard Shortcuts (<code>ui.kit.badge</code>, <code>ui.kit.kbd</code>)</span>
+                <div class="widget-row">
+                  <span class="kit-badge tone-neutral">Neutral</span>
+                  <span class="kit-badge tone-accent">Accent</span>
+                  <span class="kit-badge tone-ok">Ok</span>
+                  <span class="kit-badge tone-warn">Warn</span>
+                  <span class="kit-badge tone-danger">Danger</span>
+                  <span class="kit-badge tone-link">Link</span>
+                  <kbd class="kit-kbd">Ctrl+K</kbd>
+                  <kbd class="kit-kbd">Esc</kbd>
                 </div>
-                <div class="mini-card">
-                  <strong>Built-in UI Kit</strong>
-                  <span>Switches, segments, fields, rolling numbers, modals, and vector canvases.</span>
+              </div>
+
+              <div class="widget-section">
+                <span class="widget-label">Accordion (<code>ui.kit.AccordionState</code>)</span>
+                <div class="accordion">
+                  <details open>
+                    <summary>Why GPU-native UI instead of Electron?</summary>
+                    <p>Blood renders directly via Direct3D 12, Metal, Vulkan, and WebAssembly — producing tiny ~1.5 MB executables with zero webview memory overhead.</p>
+                  </details>
+                  <details>
+                    <summary>How does headless testing work?</summary>
+                    <p>Run the exact same <code>draw</code> and <code>on</code> functions inside <code>ui.Scene.open</code> with <code>ui.FakeShell</code> and <code>ui.OutlineText</code> — no window or GPU required.</p>
+                  </details>
                 </div>
               </div>
             </div>
 
-            <!-- Controls panel -->
-            <div class="tab-panel" data-panel="controls">
-              <div class="counter-box">
-                <span class="counter-caption">Counter State (<code>s.count: i64</code>)</span>
-                <div class="counter-value" id="counter-value">0</div>
-                <div class="counter-actions">
-                  <button class="ui-btn" id="btn-dec">-1</button>
-                  <button class="ui-btn ui-btn-accent" id="btn-inc">+1</button>
-                  <button class="ui-btn ui-btn-ghost" id="btn-reset">Reset</button>
+            <!-- Inputs panel -->
+            <div class="tab-panel" data-panel="inputs">
+              <div class="inputs-grid">
+                <div class="widget-card">
+                  <span class="widget-label">Counter (<code>s.count: i64</code>)</span>
+                  <div class="counter-inline">
+                    <button class="ui-btn" id="btn-dec" type="button">-1</button>
+                    <span class="counter-value-sm" id="counter-value">0</span>
+                    <button class="ui-btn ui-btn-accent" id="btn-inc" type="button">+1</button>
+                    <button class="ui-btn ui-btn-ghost" id="btn-reset" type="button">Reset</button>
+                  </div>
+                </div>
+
+                <div class="widget-card">
+                  <span class="widget-label">Text Field (<code>v.field</code>)</span>
+                  <input class="kit-input" id="demo-input" type="text" value="Hello from Blood!" placeholder="Type something..." />
+                  <span class="widget-hint">Echo: <code id="demo-echo">Hello from Blood!</code></span>
+                </div>
+
+                <div class="widget-card">
+                  <span class="widget-label">Checkboxes (<code>ui.kit.checkbox</code>)</span>
+                  <label class="kit-check"><input type="checkbox" checked /> Enable hardware acceleration</label>
+                  <label class="kit-check"><input type="checkbox" /> Auto-save workspace</label>
+                  <label class="kit-check"><input type="checkbox" id="chk-indet" /> Sync preferences (indeterminate)</label>
+                </div>
+
+                <div class="widget-card">
+                  <span class="widget-label">Radio Group (<code>ui.kit.radio_row</code>)</span>
+                  <label class="kit-radio"><input type="radio" name="profile" value="Fast" /> Fast (dev)</label>
+                  <label class="kit-radio"><input type="radio" name="profile" value="Balanced" checked /> Balanced</label>
+                  <label class="kit-radio"><input type="radio" name="profile" value="Thorough" /> Thorough (release + LTO)</label>
+                </div>
+              </div>
+
+              <div class="widget-section" style="margin-top: 1.1rem;">
+                <span class="widget-label">Slider (<code>ui.kit.slider</code>) — synced with Feedback meter: <strong id="slider-readout">45%</strong></span>
+                <input class="kit-slider" id="demo-slider" type="range" min="0" max="100" value="45" />
+              </div>
+            </div>
+
+            <!-- Feedback panel -->
+            <div class="tab-panel" data-panel="feedback">
+              <div class="inputs-grid">
+                <div class="widget-card">
+                  <span class="widget-label">Progress Bar (<code>ui.kit.progress_bar</code>) — <strong id="prog-readout">45%</strong></span>
+                  <div class="kit-progress"><div class="kit-progress-fill" id="prog-fill" style="width: 45%;"></div></div>
+                  <div class="widget-row" style="margin-top: 0.75rem;">
+                    <button class="ui-btn" id="btn-prog-down" type="button">-10%</button>
+                    <button class="ui-btn ui-btn-accent" id="btn-prog-up" type="button">+10%</button>
+                  </div>
+                </div>
+
+                <div class="widget-card">
+                  <span class="widget-label">Threshold Meter (<code>ui.kit.meter</code>)</span>
+                  <div class="kit-progress"><div class="kit-meter-fill" id="meter-fill" style="width: 45%;"></div></div>
+                  <span class="widget-hint">Warn at 65% · Danger at 85%</span>
+                </div>
+
+                <div class="widget-card">
+                  <span class="widget-label">Spinner &amp; Skeleton (<code>ui.kit.spinner</code>, <code>skeleton</code>)</span>
+                  <div class="widget-row" style="margin-bottom: 0.85rem;">
+                    <span class="kit-spinner" aria-hidden="true"></span>
+                    <span>Compiling module graph...</span>
+                  </div>
+                  <div class="kit-skeleton-line w-80"></div>
+                  <div class="kit-skeleton-line w-60"></div>
+                </div>
+
+                <div class="widget-card">
+                  <span class="widget-label">Toast &amp; Dialog (<code>ui.kit.toast</code>, <code>dialog</code>)</span>
+                  <div class="widget-row">
+                    <button class="ui-btn ui-btn-accent" id="btn-toast" type="button">Show Toast</button>
+                    <button class="ui-btn" id="btn-dialog" type="button">Open Dialog</button>
+                  </div>
+                  <div class="kit-toast" id="demo-toast" hidden>Build succeeded in 0.2s ✓</div>
                 </div>
               </div>
             </div>
@@ -171,9 +263,21 @@
               <div class="canvas-wrap">
                 <canvas id="showcase-canvas" width="680" height="220"></canvas>
                 <div class="canvas-meta">
-                  <span>Mirrors <code>v.canvas</code> vector stroke &amp; triangle primitives</span>
-                  <button class="ui-btn" id="btn-animate">Toggle Motion</button>
+                  <span>Mirrors <code>v.canvas</code> vector stroke, curve, ring &amp; arc primitives</span>
+                  <button class="ui-btn" id="btn-animate" type="button">Toggle Motion</button>
                 </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Modal Dialog inside preview -->
+          <div class="kit-dialog-backdrop" id="demo-dialog" hidden>
+            <div class="kit-dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title">
+              <h4 id="dialog-title">Confirm Action</h4>
+              <p>This modal mirrors <code>ui.kit.dialog</code> with an input-blocking overlay layer and keyboard Escape dismissal.</p>
+              <div class="widget-row" style="justify-content: flex-end;">
+                <button class="ui-btn" id="btn-dialog-close" type="button">Cancel</button>
+                <button class="ui-btn ui-btn-accent" id="btn-dialog-ok" type="button">Confirm</button>
               </div>
             </div>
           </div>

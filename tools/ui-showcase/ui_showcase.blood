@@ -3,8 +3,16 @@ namespace ui_showcase
 @derive(Copy, Eq)
 pub enum Tab {
     Overview
-    Controls
+    Inputs
+    Feedback
     Canvas
+}
+
+@derive(Copy, Eq)
+pub enum Profile {
+    Fast
+    Balanced
+    Thorough
 }
 
 @derive(Copy, Eq)
@@ -14,6 +22,13 @@ pub enum Msg {
     Inc
     Dec
     Reset
+    ToggleCheckA
+    ToggleCheckB
+    ToggleCheckC
+    SelectProfile(Profile)
+    ProgressDown
+    ProgressUp
+    Noop
 }
 
 @derive(Copy)
@@ -21,12 +36,18 @@ pub struct State {
     pub tab: Tab = .Overview
     pub dark: bool = true
     pub count: i64 = 0
+    pub check_a: bool = true
+    pub check_b: bool = false
+    pub check_c_indet: bool = true
+    pub profile: Profile = .Balanced
+    pub progress: f32 = 0.45
 }
 
 fn tab_name(tab: Tab) -> str {
     match tab {
         .Overview => "Overview"
-        .Controls => "Controls"
+        .Inputs => "Inputs"
+        .Feedback => "Feedback"
         .Canvas => "Canvas"
     }
 }
@@ -58,6 +79,7 @@ fn draw_canvas_demo(mut c: ui.canvas.Ctx) {
 }
 
 fn draw(s: State, mut v: ui.View<Msg>) {
+    let tok: ui.tokens.Theme = if s.dark { .Dark } else { .Light }
     let t = if s.dark { ui.Theme.dark() } else { ui.Theme.light() }
     let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(24.0) })
     let card = v.style(ui.Style {
@@ -73,31 +95,75 @@ fn draw(s: State, mut v: ui.View<Msg>) {
         }
 
         v.row("toolbar", ui.Box { gap: 8.0, align: .Center, justify: .SpaceBetween }) { mut v =>
-            v.row("tabs", ui.Box { gap: 8.0 }) { mut v =>
-                v.button("tab_overview", "Overview", .SelectTab(.Overview))
-                v.button("tab_controls", "Controls", .SelectTab(.Controls))
-                v.button("tab_canvas", "Canvas", .SelectTab(.Canvas))
+            v.row("tabs", ui.Box { gap: 6.0 }) { mut v =>
+                let ov_k: ui.kit.ButtonKind = if s.tab == .Overview { .Primary } else { .Secondary }
+                let in_k: ui.kit.ButtonKind = if s.tab == .Inputs { .Primary } else { .Secondary }
+                let fb_k: ui.kit.ButtonKind = if s.tab == .Feedback { .Primary } else { .Secondary }
+                let cv_k: ui.kit.ButtonKind = if s.tab == .Canvas { .Primary } else { .Secondary }
+                ui.kit.button(mut v, "tab_overview", "Overview", ui.kit.ButtonStyle { kind: ov_k, size: .Sm }, tok, .SelectTab(.Overview))
+                ui.kit.button(mut v, "tab_inputs", "Inputs", ui.kit.ButtonStyle { kind: in_k, size: .Sm }, tok, .SelectTab(.Inputs))
+                ui.kit.button(mut v, "tab_feedback", "Feedback", ui.kit.ButtonStyle { kind: fb_k, size: .Sm }, tok, .SelectTab(.Feedback))
+                ui.kit.button(mut v, "tab_canvas", "Canvas", ui.kit.ButtonStyle { kind: cv_k, size: .Sm }, tok, .SelectTab(.Canvas))
             }
-            if s.dark {
-                ui.kit.switch(mut v, "theme_switch", "Dark mode", s.dark, Msg.ToggleTheme, .Dark)
-            } else {
-                ui.kit.switch(mut v, "theme_switch", "Dark mode", s.dark, Msg.ToggleTheme, .Light)
-            }
+            ui.kit.switch(mut v, "theme_switch", "Dark mode", s.dark, Msg.ToggleTheme, tok)
         }
 
-        v.col("body", ui.Box { h: .Fill, gap: 12.0, style: card }) { mut v =>
+        v.col("body", ui.Box { h: .Fill, gap: 14.0, style: card }) { mut v =>
             match s.tab {
                 .Overview => {
-                    v.text("ov_head", "Cross-Platform Native + WebAssembly Starter", ui.StyleId.none())
-                    v.text("ov_desc", "Built with Blood pkg/ui and ui.app. The same draw/on app model runs natively on Windows (D3D12), macOS (Metal), Linux (wgpu/Vulkan), iOS, Android, and WebAssembly (ui.web).", ui.StyleId.none())
+                    v.text("ov_head", "ui.kit Widget Gallery", ui.StyleId.none())
+                    v.text("ov_desc", "Built with Blood pkg/ui and ui.kit. One draw/on model targets Windows (D3D12), macOS (Metal), Linux (wgpu/Vulkan), iOS, Android, and WebAssembly (ui.web).", ui.StyleId.none())
+                    v.text("btn_label", "Buttons", ui.StyleId.none())
+                    v.row("btn_row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                        ui.kit.button(mut v, "b_primary", "Primary", ui.kit.ButtonStyle { kind: .Primary }, tok, .Noop)
+                        ui.kit.button(mut v, "b_secondary", "Secondary", ui.kit.ButtonStyle { kind: .Secondary }, tok, .Noop)
+                        ui.kit.button(mut v, "b_ghost", "Ghost", ui.kit.ButtonStyle { kind: .Ghost }, tok, .Noop)
+                        ui.kit.button(mut v, "b_danger", "Danger", ui.kit.ButtonStyle { kind: .Danger }, tok, .Noop)
+                    }
+                    v.text("badge_label", "Badges & Shortcuts", ui.StyleId.none())
+                    v.row("badge_row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                        ui.kit.badge(mut v, "bg_neutral", "Neutral", .Neutral, tok)
+                        ui.kit.badge(mut v, "bg_accent", "Accent", .Accent, tok)
+                        ui.kit.badge(mut v, "bg_ok", "Ok", .Ok, tok)
+                        ui.kit.badge(mut v, "bg_warn", "Warn", .Warn, tok)
+                        ui.kit.badge(mut v, "bg_danger", "Danger", .Danger, tok)
+                        ui.kit.badge(mut v, "bg_link", "Link", .Link, tok)
+                        ui.kit.kbd(mut v, "k_cmd", "Ctrl+K", tok)
+                        ui.kit.kbd(mut v, "k_esc", "Esc", tok)
+                    }
                 }
-                .Controls => {
-                    v.text("ctrl_head", "Counter Controls", ui.StyleId.none())
-                    v.text("ctrl_count", "Count: ${s.count}", ui.StyleId.none())
-                    v.row("ctrl_buttons", ui.Box { gap: 8.0 }) { mut v =>
-                        v.button("dec", "-1", .Dec)
-                        v.button("inc", "+1", .Inc)
-                        v.button("reset", "Reset", .Reset)
+                .Inputs => {
+                    v.text("ctrl_head", "Counter", ui.StyleId.none())
+                    v.row("ctrl_row", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                        ui.kit.button(mut v, "dec", "-1", ui.kit.ButtonStyle { kind: .Secondary }, tok, .Dec)
+                        v.text("ctrl_count", "${s.count}", ui.StyleId.none())
+                        ui.kit.button(mut v, "inc", "+1", ui.kit.ButtonStyle { kind: .Primary }, tok, .Inc)
+                        ui.kit.button(mut v, "reset", "Reset", ui.kit.ButtonStyle { kind: .Ghost }, tok, .Reset)
+                    }
+                    v.text("chk_head", "Checkboxes", ui.StyleId.none())
+                    let st_a: ui.kit.CheckState = if s.check_a { .Checked } else { .Unchecked }
+                    let st_b: ui.kit.CheckState = if s.check_b { .Checked } else { .Unchecked }
+                    let st_c: ui.kit.CheckState = if s.check_c_indet { .Indeterminate } else { .Checked }
+                    ui.kit.checkbox(mut v, "chk_a", "Enable hardware acceleration", st_a, .ToggleCheckA, tok)
+                    ui.kit.checkbox(mut v, "chk_b", "Auto-save workspace", st_b, .ToggleCheckB, tok)
+                    ui.kit.checkbox(mut v, "chk_c", "Sync preferences (partial)", st_c, .ToggleCheckC, tok)
+                    v.text("rad_head", "Build Profile", ui.StyleId.none())
+                    ui.kit.radio_row(mut v, "rad_fast", "Fast (dev)", s.profile == .Fast, .SelectProfile(.Fast), tok)
+                    ui.kit.radio_row(mut v, "rad_bal", "Balanced", s.profile == .Balanced, .SelectProfile(.Balanced), tok)
+                    ui.kit.radio_row(mut v, "rad_th", "Thorough (release + LTO)", s.profile == .Thorough, .SelectProfile(.Thorough), tok)
+                }
+                .Feedback => {
+                    let pct = (s.progress * 100.0).to_i64()
+                    v.text("fb_head", "Progress & Meter (${pct}%)", ui.StyleId.none())
+                    ui.kit.progress_bar(mut v, "prog_bar", s.progress, 360.0, tok)
+                    ui.kit.meter(mut v, "prog_meter", s.progress, 0.65, 0.85, 360.0, tok)
+                    v.row("fb_btns", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                        ui.kit.button(mut v, "p_down", "-10%", ui.kit.ButtonStyle { kind: .Secondary }, tok, .ProgressDown)
+                        ui.kit.button(mut v, "p_up", "+10%", ui.kit.ButtonStyle { kind: .Primary }, tok, .ProgressUp)
+                    }
+                    v.row("fb_spin", ui.Box { gap: 10.0, align: .Center }) { mut v =>
+                        ui.kit.spinner(mut v, "spinner", 18.0, t.accent)
+                        v.text("spin_label", "Spinner active", ui.StyleId.none())
                     }
                 }
                 .Canvas => {
@@ -118,11 +184,24 @@ fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
         .Inc => s.count += 1
         .Dec => s.count -= 1
         .Reset => s.count = 0
+        .ToggleCheckA => s.check_a = !s.check_a
+        .ToggleCheckB => s.check_b = !s.check_b
+        .ToggleCheckC => s.check_c_indet = !s.check_c_indet
+        .SelectProfile(p) => s.profile = p
+        .ProgressDown => {
+            let next = s.progress - 0.1
+            s.progress = if next < 0.0 { 0.0 } else { next }
+        }
+        .ProgressUp => {
+            let next = s.progress + 0.1
+            s.progress = if next > 1.0 { 1.0 } else { next }
+        }
+        .Noop => {}
     }
 }
 
 pub fn main() -> u8 {
     provide { ui.WindowHost } {
-        ui.app.run("Blood UI Showcase", 760.0, 520.0, State {}, draw, on)
+        ui.app.run("Blood UI Showcase", 760.0, 560.0, State {}, draw, on)
     }
 }

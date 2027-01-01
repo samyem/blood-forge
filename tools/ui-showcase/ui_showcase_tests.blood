@@ -7,22 +7,25 @@ fn on_test(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg>
 
 test "tab switching updates state" {
     let s = State {}
-    let w = ui.Scene.open<Msg>(64, 760.0, 520.0)
+    let w = ui.Scene.open<Msg>(128, 760.0, 560.0)
     let sh = ui.FakeShell {}
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
-    let controls_btn = ui.key("root").child("toolbar").child("tabs").child("tab_controls")
-    w.input_with(mut s, .Activate { id: controls_btn }, draw, on_test)
-    assert s.tab == .Controls
+    let inputs_btn = ui.key("root").child("toolbar").child("tabs").child("tab_inputs")
+    w.input_with(mut s, .Activate { id: inputs_btn }, draw, on_test)
+    assert s.tab == .Inputs
+    let fb_btn = ui.key("root").child("toolbar").child("tabs").child("tab_feedback")
+    w.input_with(mut s, .Activate { id: fb_btn }, draw, on_test)
+    assert s.tab == .Feedback
 }
 
 test "counter increment decrement and reset" {
-    let s = State { tab: .Controls }
-    let w = ui.Scene.open<Msg>(64, 760.0, 520.0)
+    let s = State { tab: .Inputs }
+    let w = ui.Scene.open<Msg>(128, 760.0, 560.0)
     let sh = ui.FakeShell {}
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
-    let inc = ui.key("root").child("body").child("ctrl_buttons").child("inc")
-    let dec = ui.key("root").child("body").child("ctrl_buttons").child("dec")
-    let reset = ui.key("root").child("body").child("ctrl_buttons").child("reset")
+    let inc = ui.key("root").child("body").child("ctrl_row").child("inc")
+    let dec = ui.key("root").child("body").child("ctrl_row").child("dec")
+    let reset = ui.key("root").child("body").child("ctrl_row").child("reset")
     w.input_with(mut s, .Activate { id: inc }, draw, on_test)
     w.input_with(mut s, .Activate { id: inc }, draw, on_test)
     assert s.count == 2
@@ -34,10 +37,23 @@ test "counter increment decrement and reset" {
 
 test "theme toggle flips dark mode" {
     let s = State {}
-    let w = ui.Scene.open<Msg>(64, 760.0, 520.0)
+    let w = ui.Scene.open<Msg>(128, 760.0, 560.0)
     let sh = ui.FakeShell {}
     let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
     let sw = ui.key("root").child("toolbar").child("theme_switch").child("action")
     w.input_with(mut s, .Activate { id: sw }, draw, on_test)
     assert !s.dark
+}
+
+test "checkbox and progress controls update state" {
+    let s = State { tab: .Feedback, progress: 0.5 }
+    let w = ui.Scene.open<Msg>(128, 760.0, 560.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let up = ui.key("root").child("body").child("fb_btns").child("p_up")
+    let down = ui.key("root").child("body").child("fb_btns").child("p_down")
+    w.input_with(mut s, .Activate { id: up }, draw, on_test)
+    assert s.progress > 0.55
+    w.input_with(mut s, .Activate { id: down }, draw, on_test)
+    assert s.progress < 0.55
 }

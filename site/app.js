@@ -55,6 +55,66 @@ document.getElementById('btn-reset').addEventListener('click', () => {
   updateStatus();
 });
 
+// Additional widgets: indeterminate checkbox, text input, slider/progress/meter, toast, dialog
+const chkIndet = document.getElementById('chk-indet');
+if (chkIndet) chkIndet.indeterminate = true;
+
+const demoInput = document.getElementById('demo-input');
+const demoEcho = document.getElementById('demo-echo');
+if (demoInput && demoEcho) {
+  demoInput.addEventListener('input', () => {
+    demoEcho.textContent = demoInput.value || '(empty)';
+  });
+}
+
+let progressPct = 45;
+const demoSlider = document.getElementById('demo-slider');
+const sliderReadout = document.getElementById('slider-readout');
+const progReadout = document.getElementById('prog-readout');
+const progFill = document.getElementById('prog-fill');
+const meterFill = document.getElementById('meter-fill');
+
+function setProgress(pct) {
+  progressPct = Math.max(0, Math.min(100, Math.round(pct)));
+  if (demoSlider) demoSlider.value = String(progressPct);
+  if (sliderReadout) sliderReadout.textContent = `${progressPct}%`;
+  if (progReadout) progReadout.textContent = `${progressPct}%`;
+  if (progFill) progFill.style.width = `${progressPct}%`;
+  if (meterFill) {
+    meterFill.style.width = `${progressPct}%`;
+    meterFill.classList.toggle('warn', progressPct >= 65 && progressPct < 85);
+    meterFill.classList.toggle('danger', progressPct >= 85);
+  }
+}
+
+if (demoSlider) demoSlider.addEventListener('input', () => setProgress(Number(demoSlider.value)));
+const progDown = document.getElementById('btn-prog-down');
+const progUp = document.getElementById('btn-prog-up');
+if (progDown) progDown.addEventListener('click', () => setProgress(progressPct - 10));
+if (progUp) progUp.addEventListener('click', () => setProgress(progressPct + 10));
+setProgress(45);
+
+const btnToast = document.getElementById('btn-toast');
+const demoToast = document.getElementById('demo-toast');
+let toastTimer;
+if (btnToast && demoToast) {
+  btnToast.addEventListener('click', () => {
+    demoToast.hidden = false;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => { demoToast.hidden = true; }, 2200);
+  });
+}
+
+const btnDialog = document.getElementById('btn-dialog');
+const demoDialog = document.getElementById('demo-dialog');
+const closeDialog = () => { if (demoDialog) demoDialog.hidden = true; };
+if (btnDialog && demoDialog) btnDialog.addEventListener('click', () => { demoDialog.hidden = false; });
+const btnDialogClose = document.getElementById('btn-dialog-close');
+const btnDialogOk = document.getElementById('btn-dialog-ok');
+if (btnDialogClose) btnDialogClose.addEventListener('click', closeDialog);
+if (btnDialogOk) btnDialogOk.addEventListener('click', closeDialog);
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeDialog(); });
+
 // Canvas preview
 const canvas = document.getElementById('showcase-canvas');
 const ctx = canvas.getContext('2d');
