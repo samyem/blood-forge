@@ -1,0 +1,43 @@
+namespace ui_showcase
+
+fn on_test(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    on(mut s, move msg, mut cmds)
+    move cmds
+}
+
+test "tab switching updates state" {
+    let s = State {}
+    let w = ui.Scene.open<Msg>(64, 760.0, 520.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let controls_btn = ui.key("root").child("toolbar").child("tabs").child("tab_controls")
+    w.input_with(mut s, .Activate { id: controls_btn }, draw, on_test)
+    assert s.tab == .Controls
+}
+
+test "counter increment decrement and reset" {
+    let s = State { tab: .Controls }
+    let w = ui.Scene.open<Msg>(64, 760.0, 520.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let inc = ui.key("root").child("body").child("ctrl_buttons").child("inc")
+    let dec = ui.key("root").child("body").child("ctrl_buttons").child("dec")
+    let reset = ui.key("root").child("body").child("ctrl_buttons").child("reset")
+    w.input_with(mut s, .Activate { id: inc }, draw, on_test)
+    w.input_with(mut s, .Activate { id: inc }, draw, on_test)
+    assert s.count == 2
+    w.input_with(mut s, .Activate { id: dec }, draw, on_test)
+    assert s.count == 1
+    w.input_with(mut s, .Activate { id: reset }, draw, on_test)
+    assert s.count == 0
+}
+
+test "theme toggle flips dark mode" {
+    let s = State {}
+    let w = ui.Scene.open<Msg>(64, 760.0, 520.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let sw = ui.key("root").child("toolbar").child("theme_switch").child("action")
+    w.input_with(mut s, .Activate { id: sw }, draw, on_test)
+    assert !s.dark
+}

@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blood Forge — Open-Source Tools &amp; Resources for Blood</title>
+  <meta name="description" content="A community tech resource hub and collection of open-source native + WebAssembly tools built with the Blood programming language." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a href="#top" class="brand">
+        <span class="brand-mark" aria-hidden="true"></span>
+        <span class="brand-name">blood<span class="brand-accent">.forge</span></span>
+      </a>
+      <nav class="nav" aria-label="Primary">
+        <a href="#showcase">UI Showcase</a>
+        <a href="#platforms">Platforms</a>
+        <a href="#tools">Tools</a>
+        <a href="#resources">Resources</a>
+        <a href="https://github.com/anomalyco/blood" class="nav-cta" target="_blank" rel="noopener">Blood Repo ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <div class="pill">
+            <span class="pill-dot"></span>
+            Blood v0.0.30 · Experimental Pre-Alpha Hub
+          </div>
+          <h1>Open-source tools &amp; guides for <span class="text-crimson">Blood</span>.</h1>
+          <p class="hero-lead">
+            A lightweight, zero-dependency resource hub and collection of cross-platform native + WebAssembly tools written in Blood — one codebase targeting Windows, macOS, Linux, Web, iOS, and Android.
+          </p>
+          <div class="hero-actions">
+            <a href="#showcase" class="btn btn-primary">Explore UI Showcase</a>
+            <a href="#resources" class="btn btn-secondary">Setup Guides</a>
+          </div>
+          <div class="hero-stats">
+            <div class="stat">
+              <span class="stat-value">6</span>
+              <span class="stat-label">Target Platforms</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value">0</span>
+              <span class="stat-label">External CDN Deps</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value">MIT</span>
+              <span class="stat-label">Open Source</span>
+            </div>
+          </div>
+        </div>
+        <div class="hero-code-card">
+          <div class="code-chrome">
+            <span class="dot red"></span>
+            <span class="dot yellow"></span>
+            <span class="dot green"></span>
+            <span class="code-title">tools/ui-showcase/ui_showcase.blood</span>
+          </div>
+          <pre class="code-block"><code><span class="kw">namespace</span> ui_showcase
+
+<span class="attr">@derive(Copy, Eq)</span>
+<span class="kw">pub enum</span> Tab { Overview, Controls, Canvas }
+
+<span class="attr">@derive(Copy, Eq)</span>
+<span class="kw">pub enum</span> Msg {
+    SelectTab(Tab)
+    ToggleTheme
+    Inc
+    Dec
+    Reset
+}
+
+<span class="kw">fn</span> draw(s: State, <span class="kw">mut</span> v: ui.View&lt;Msg&gt;) {
+    <span class="kw">let</span> mode = <span class="kw">if</span> s.dark { <span class="enum">.Dark</span> } <span class="kw">else</span> { <span class="enum">.Light</span> }
+    v.col(<span class="str">"root"</span>, ui.Box { h: <span class="enum">.Fill</span>, gap: <span class="num">16.0</span> }) { <span class="kw">mut</span> v =&gt;
+        ui.kit.segments(<span class="kw">mut</span> v, <span class="str">"tabs"</span>, ...)
+        ui.kit.switch(<span class="kw">mut</span> v, <span class="str">"theme"</span>, <span class="str">"Dark mode"</span>, s.dark, .ToggleTheme, mode)
+    }
+}
+
+<span class="kw">pub fn</span> main() -&gt; u8 {
+    <span class="kw">provide</span> { ui.WindowHost } {
+        ui.app.run(<span class="str">"Blood UI Showcase"</span>, <span class="num">760.0</span>, <span class="num">520.0</span>, State {}, draw, on)
+    }
+}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- Featured Tool #1: Cross-Platform UI Showcase -->
+    <section id="showcase" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Tool #1 · Available Now</span>
+          <h2>Cross-Platform Native + WebAssembly UI Showcase</h2>
+          <p>
+            A clean reference starter demonstrating Blood's <code>pkg/ui</code> layout engine, <code>ui.kit</code> controls, Elm-style state updates, and headless unit testing. Try the interactive preview below, which mirrors the real Blood app in <code>tools/ui-showcase/</code>.
+          </p>
+        </div>
+
+        <div class="showcase-shell" id="preview-app" data-theme="dark">
+          <div class="preview-bar">
+            <div class="preview-window-dots">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+            </div>
+            <div class="preview-title">Blood UI Showcase <span class="preview-badge">Interactive Preview</span></div>
+            <div class="preview-status" id="preview-status">Tab: Overview · Count: 0 · Dark</div>
+          </div>
+
+          <div class="preview-body">
+            <div class="preview-controls-row">
+              <div class="segmented" role="tablist" aria-label="Showcase tabs">
+                <button class="seg-btn active" role="tab" aria-selected="true" data-tab="overview">Overview</button>
+                <button class="seg-btn" role="tab" aria-selected="false" data-tab="controls">Controls</button>
+                <button class="seg-btn" role="tab" aria-selected="false" data-tab="canvas">Canvas</button>
+              </div>
+
+              <label class="switch-label">
+                <span>Dark mode</span>
+                <input type="checkbox" id="theme-toggle" checked />
+                <span class="switch-track"><span class="switch-thumb"></span></span>
+              </label>
+            </div>
+
+            <!-- Overview panel -->
+            <div class="tab-panel active" data-panel="overview">
+              <h3>One Blood codebase. Native GPU on every device.</h3>
+              <p>
+                Unlike Electron or Tauri, <code>pkg/ui</code> renders directly on the GPU using platform-native APIs (Direct3D 12 on Windows, Metal on macOS, Vulkan via wgpu on Linux and Android) and exports a zero-import WebAssembly surface for the browser.
+              </p>
+              <div class="overview-cards">
+                <div class="mini-card">
+                  <strong>Typed Elm Architecture</strong>
+                  <span>Pure <code>draw(s, mut v)</code> + message handler <code>on(mut s, move msg, mut cmds)</code>.</span>
+                </div>
+                <div class="mini-card">
+                  <strong>Headless Unit Tests</strong>
+                  <span>Test interactions without a window via <code>ui.FakeShell</code> and <code>ui.OutlineText</code>.</span>
+                </div>
+                <div class="mini-card">
+                  <strong>Built-in UI Kit</strong>
+                  <span>Switches, segments, fields, rolling numbers, modals, and vector canvases.</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Controls panel -->
+            <div class="tab-panel" data-panel="controls">
+              <div class="counter-box">
+                <span class="counter-caption">Counter State (<code>s.count: i64</code>)</span>
+                <div class="counter-value" id="counter-value">0</div>
+                <div class="counter-actions">
+                  <button class="ui-btn" id="btn-dec">-1</button>
+                  <button class="ui-btn ui-btn-accent" id="btn-inc">+1</button>
+                  <button class="ui-btn ui-btn-ghost" id="btn-reset">Reset</button>
+                </div>
+              </div>
+            </div>
+
+            <!-- Canvas panel -->
+            <div class="tab-panel" data-panel="canvas">
+              <div class="canvas-wrap">
+                <canvas id="showcase-canvas" width="680" height="220"></canvas>
+                <div class="canvas-meta">
+                  <span>Mirrors <code>v.canvas</code> vector stroke &amp; triangle primitives</span>
+                  <button class="ui-btn" id="btn-animate">Toggle Motion</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Platform Matrix -->
+    <section id="platforms" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Write Once · Run Everywhere</span>
+          <h2>6-Platform Support &amp; Build Commands</h2>
+          <p>Select a target platform to see the underlying Blood backend, current maturity in <code>v0.0.30</code>, and exact build instructions.</p>
+        </div>
+
+        <div class="platform-tabs" role="tablist" aria-label="Target platforms">
+          <button class="plat-tab active" role="tab" data-platform="windows">Windows</button>
+          <button class="plat-tab" role="tab" data-platform="macos">macOS</button>
+          <button class="plat-tab" role="tab" data-platform="linux">Linux</button>
+          <button class="plat-tab" role="tab" data-platform="wasm">WebAssembly</button>
+          <button class="plat-tab" role="tab" data-platform="ios">iOS</button>
+          <button class="plat-tab" role="tab" data-platform="android">Android</button>
+        </div>
+
+        <div class="platform-panel" id="platform-panel">
+          <div class="plat-info">
+            <div class="plat-meta">
+              <span class="status-badge" id="plat-status">Verified Locally</span>
+              <span class="plat-backend" id="plat-backend">Win32 · Direct3D 12 · DirectWrite</span>
+            </div>
+            <h3 id="plat-title">Windows (x86_64-pc-windows-msvc)</h3>
+            <p id="plat-desc">Experimental native backend in Blood v0.0.30. Requires LLVM (Clang 16+ / lld-link) and Visual Studio C++ Build Tools (Windows SDK + MSVC CRT libs).</p>
+          </div>
+          <div class="cmd-card">
+            <div class="cmd-head">
+              <span id="plat-cmd-label">PowerShell (VS BuildTools env)</span>
+              <button class="copy-btn" id="copy-cmd-btn" type="button">Copy</button>
+            </div>
+            <pre class="cmd-pre"><code id="plat-cmd"></code></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Open-Source Tools Directory -->
+    <section id="tools" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Directory</span>
+          <h2>Open-Source Blood Tools</h2>
+          <p>Community-ready utilities built in this monorepo, starting with the Cross-Platform UI Showcase.</p>
+        </div>
+
+        <div class="tools-grid">
+          <article class="tool-card tool-available">
+            <div class="tool-top">
+              <span class="tag tag-live">Available</span>
+              <span class="tool-path">tools/ui-showcase</span>
+            </div>
+            <h3>Cross-Platform UI Showcase</h3>
+            <p>Reference app built with <code>pkg/ui</code> and <code>ui.kit</code> featuring tabs, theme switch, counter controls, vector canvas, and headless unit tests.</p>
+            <div class="tool-tags">
+              <span>pkg/ui</span><span>ui.app</span><span>Native + WASM</span>
+            </div>
+          </article>
+
+          <article class="tool-card">
+            <div class="tool-top">
+              <span class="tag tag-planned">Planned</span>
+              <span class="tool-path">tools/data-inspector</span>
+            </div>
+            <h3>SQLite / CSV / JSON Inspector</h3>
+            <p>Fast single-binary desktop and browser table viewer leveraging Blood's pure-Blood <code>bsqlite</code>, <code>csv</code>, and <code>json</code> packages.</p>
+            <div class="tool-tags">
+              <span>bsqlite</span><span>pkg/ui</span><span>csv</span>
+            </div>
+          </article>
+
+          <article class="tool-card">
+            <div class="tool-top">
+              <span class="tag tag-planned">Planned</span>
+              <span class="tool-path">tools/http-studio</span>
+            </div>
+            <h3>Minimal Native HTTP Client</h3>
+            <p>Lightweight API request builder and response viewer powered by <code>pkg/http</code> with zero Electron overhead.</p>
+            <div class="tool-tags">
+              <span>pkg/http</span><span>pkg/ui</span><span>json</span>
+            </div>
+          </article>
+
+          <article class="tool-card">
+            <div class="tool-top">
+              <span class="tag tag-planned">Planned</span>
+              <span class="tool-path">tools/vscode-blood-lsp</span>
+            </div>
+            <h3>VS Code / Antigravity LSP Extension</h3>
+            <p>Full LSP client wrapping <code>blood lsp</code> for live diagnostics, hover, go-to-definition, document symbols, and folding.</p>
+            <div class="tool-tags">
+              <span>blood lsp</span><span>VS Code</span><span>Antigravity</span>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tech Resources -->
+    <section id="resources" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Learn &amp; Build</span>
+          <h2>Blood Tech Resources</h2>
+          <p>Quick links and practical notes from setting up Blood v0.0.30 natively on Windows.</p>
+        </div>
+
+        <div class="resources-grid">
+          <a class="res-card" href="https://blood-lang.org/" target="_blank" rel="noopener">
+            <h3>blood-lang.org ↗</h3>
+            <p>Official language site, interactive UI showcase, and installation instructions.</p>
+          </a>
+          <a class="res-card" href="https://github.com/anomalyco/blood" target="_blank" rel="noopener">
+            <h3>anomalyco/blood ↗</h3>
+            <p>Self-hosted compiler, standard library, first-party packages (<code>pkg/</code>), and release downloads.</p>
+          </a>
+          <a class="res-card" href="https://github.com/anomalyco/blood/blob/HEAD/docs/windows-bootstrap.md" target="_blank" rel="noopener">
+            <h3>Windows Native Setup ↗</h3>
+            <p>Install via <code>install.ps1</code>, add LLVM 16+ (<code>clang.exe</code>, <code>lld-link.exe</code>), and initialize VS BuildTools via <code>vcvars64.bat</code>.</p>
+          </a>
+          <a class="res-card" href="https://github.com/anomalyco/blood/tree/HEAD/editors/textmate" target="_blank" rel="noopener">
+            <h3>VS Code / Antigravity Grammar ↗</h3>
+            <p>Official TextMate extension (<code>anomalyco.blood</code>) for syntax highlighting, brackets, comments, and breakpoint gutter.</p>
+          </a>
+          <a class="res-card" href="https://github.com/anomalyco/blood-benchmarks" target="_blank" rel="noopener">
+            <h3>blood-benchmarks ↗</h3>
+            <p>Official benchmark harness comparing Blood against Rust, C, C++, and Go.</p>
+          </a>
+          <a class="res-card" href="https://clickhouse.com/" target="_blank" rel="noopener">
+            <h3>BloodHouse / ClickBench</h3>
+            <p>Experimental analytical database written in Blood (~12.6s vs ~8.6s C++ ClickHouse on 100M rows).</p>
+          </a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span><strong>blood.forge</strong> — Community open-source tools &amp; resources for Blood.</span>
+      <span>Built with plain HTML, CSS &amp; JS · Zero runtime dependencies</span>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+hello/
+*.exe
+*.pdb
+*.obj
+*.o
+*.a
+*.so
+*.dylib
+*.dll
+.blood/
+.k2-*/
+target/
+.DS_Store
+Thumbs.db
