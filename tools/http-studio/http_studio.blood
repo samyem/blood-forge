@@ -1,0 +1,159 @@
+/// Blood HTTP Studio (`tools/http-studio`) — Minimal Native + Live WebAssembly API Workbench.
+namespace http_studio
+
+@derive(Copy, Eq)
+pub enum Method {
+    Get
+    Post
+    Put
+    Delete
+}
+
+@derive(Copy, Eq)
+pub enum Endpoint {
+    Health
+    Packages
+    Benchmarks
+    NotFound
+}
+
+@derive(Copy, Eq)
+pub enum ViewTab {
+    Body
+    Headers
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    SetMethod(Method)
+    SetEndpoint(Endpoint)
+    SetTab(ViewTab)
+    SendRequest
+    ToggleTheme
+}
+
+@derive(Copy)
+pub struct State {
+    pub method: Method = .Get
+    pub endpoint: Endpoint = .Health
+    pub tab: ViewTab = .Body
+    pub dark: bool = true
+    pub sent_count: u64 = 1u64
+}
+
+fn method_str(m: Method) -> str {
+    match m {
+        .Get => "GET"
+        .Post => "POST"
+        .Put => "PUT"
+        .Delete => "DELETE"
+    }
+}
+
+fn endpoint_path(e: Endpoint) -> str {
+    match e {
+        .Health => "/api/v1/health"
+        .Packages => "/api/v1/packages"
+        .Benchmarks => "/api/v1/benchmarks"
+        .NotFound => "/api/v1/missing"
+    }
+}
+
+pub fn status_for(m: Method, e: Endpoint) -> (str, f32) {
+    match e {
+        .NotFound => ("404 Not Found", 0.22)
+        .Health => {
+            if m == .Post { ("201 Created", 0.34) } else { ("200 OK", 0.14) }
+        }
+        .Packages => ("200 OK", 0.42)
+        .Benchmarks => ("200 OK", 0.72)
+    }
+}
+
+fn response_body(m: Method, e: Endpoint) -> str {
+    match e {
+        .Health => "{ \"status\": \"ok\", \"method\": \"${method_str(m)}\", \"compiler\": \"blood 0.0.30\" }"
+        .Packages => "{ \"count\": 12, \"ui\": [\"win/d3d12\", \"mac/metal\", \"linux/wgpu\", \"wasm/ui.web\"] }"
+        .Benchmarks => "{ \"clickbench_100m\": \"12.57s\", \"check_incremental\": \"0.20s\", \"exe_size\": \"1.5MB\" }"
+        .NotFound => "{ \"error\": \"route_not_found\", \"path\": \"/api/v1/missing\" }"
+    }
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let tok: ui.tokens.Theme = if s.dark { .Dark } else { .Light }
+    let t = if s.dark { ui.Theme.dark() } else { ui.Theme.light() }
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(20.0) })
+    let card = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(14.0), radius: 10.0 })
+    let (status_txt, lat_ratio) = status_for(s.method, s.endpoint)
+    let status_tone: ui.kit.BadgeTone = if s.endpoint == .NotFound { .Danger } else { .Ok }
+
+    v.col("root", ui.Box { h: .Fill, gap: 14.0, style: root }) { mut v =>
+        v.row("header", ui.Box { gap: 12.0, align: .Center, justify: .SpaceBetween }) { mut v =>
+            v.text("title", "Blood HTTP Studio", ui.StyleId.none())
+            v.row("meta", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                ui.kit.badge(mut v, "b_count", "${s.sent_count} sent", .Neutral, tok)
+                ui.kit.switch(mut v, "theme_switch", "Dark", s.dark, .ToggleTheme, tok)
+            }
+        }
+
+        v.row("method_bar", ui.Box { gap: 6.0, align: .Center, justify: .SpaceBetween }) { mut v =>
+            v.row("methods", ui.Box { gap: 6.0 }) { mut v =>
+                let km1: ui.kit.ButtonKind = if s.method == .Get { .Primary } else { .Secondary }
+                let km2: ui.kit.ButtonKind = if s.method == .Post { .Primary } else { .Secondary }
+                let km3: ui.kit.ButtonKind = if s.method == .Put { .Primary } else { .Secondary }
+                let km4: ui.kit.ButtonKind = if s.method == .Delete { .Danger } else { .Secondary }
+                ui.kit.button(mut v, "m_get", "GET", ui.kit.ButtonStyle { kind: km1, size: .Sm }, tok, .SetMethod(.Get))
+                ui.kit.button(mut v, "m_post", "POST", ui.kit.ButtonStyle { kind: km2, size: .Sm }, tok, .SetMethod(.Post))
+                ui.kit.button(mut v, "m_put", "PUT", ui.kit.ButtonStyle { kind: km3, size: .Sm }, tok, .SetMethod(.Put))
+                ui.kit.button(mut v, "m_del", "DELETE", ui.kit.ButtonStyle { kind: km4, size: .Sm }, tok, .SetMethod(.Delete))
+            }
+            ui.kit.button(mut v, "btn_send", "Send Request", ui.kit.ButtonStyle { kind: .Primary, size: .Sm }, tok, .SendRequest)
+        }
+
+        v.row("ep_bar", ui.Box { gap: 6.0, align: .Center }) { mut v =>
+            ui.kit.button(mut v, "ep_health", "/health", ui.kit.ButtonStyle { kind: if s.endpoint == .Health { .Primary } else { .Ghost }, size: .Sm }, tok, .SetEndpoint(.Health))
+            ui.kit.button(mut v, "ep_pkgs", "/packages", ui.kit.ButtonStyle { kind: if s.endpoint == .Packages { .Primary } else { .Ghost }, size: .Sm }, tok, .SetEndpoint(.Packages))
+            ui.kit.button(mut v, "ep_bench", "/benchmarks", ui.kit.ButtonStyle { kind: if s.endpoint == .Benchmarks { .Primary } else { .Ghost }, size: .Sm }, tok, .SetEndpoint(.Benchmarks))
+            ui.kit.button(mut v, "ep_404", "/missing", ui.kit.ButtonStyle { kind: if s.endpoint == .NotFound { .Danger } else { .Ghost }, size: .Sm }, tok, .SetEndpoint(.NotFound))
+        }
+
+        v.col("response", ui.Box { h: .Fill, gap: 10.0, style: card }) { mut v =>
+            v.row("resp_head", ui.Box { gap: 10.0, align: .Center, justify: .SpaceBetween }) { mut v =>
+                v.row("resp_status", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                    ui.kit.badge(mut v, "b_status", status_txt, status_tone, tok)
+                    v.text("req_line", "${method_str(s.method)} ${endpoint_path(s.endpoint)}", ui.StyleId.none())
+                }
+                v.row("resp_tabs", ui.Box { gap: 6.0 }) { mut v =>
+                    ui.kit.button(mut v, "t_body", "Body", ui.kit.ButtonStyle { kind: if s.tab == .Body { .Primary } else { .Ghost }, size: .Sm }, tok, .SetTab(.Body))
+                    ui.kit.button(mut v, "t_hdr", "Headers", ui.kit.ButtonStyle { kind: if s.tab == .Headers { .Primary } else { .Ghost }, size: .Sm }, tok, .SetTab(.Headers))
+                }
+            }
+            v.text("lat_lbl", "Response latency meter", ui.StyleId.none())
+            ui.kit.meter(mut v, "lat_meter", lat_ratio, 0.55, 0.80, 320.0, tok)
+            match s.tab {
+                .Body => v.text("body_txt", response_body(s.method, s.endpoint), ui.StyleId.none())
+                .Headers => {
+                    v.text("h1", "content-type: application/json; charset=utf-8", ui.StyleId.none())
+                    v.text("h2", "server: blood-http/0.0.30", ui.StyleId.none())
+                    v.text("h3", "cache-control: no-store", ui.StyleId.none())
+                }
+            }
+        }
+    }
+}
+
+fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .SetMethod(m) => s.method = m
+        .SetEndpoint(e) => s.endpoint = e
+        .SetTab(t) => s.tab = t
+        .SendRequest => s.sent_count += 1u64
+        .ToggleTheme => s.dark = !s.dark
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("Blood HTTP Studio", 760.0, 460.0, State {}, draw, on)
+    }
+}

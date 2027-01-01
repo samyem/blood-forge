@@ -43,16 +43,16 @@
           </div>
           <div class="hero-stats">
             <div class="stat">
+              <span class="stat-value">5</span>
+              <span class="stat-label">Open-Source Tools</span>
+            </div>
+            <div class="stat">
+              <span class="stat-value">4</span>
+              <span class="stat-label">Live WASM Demos</span>
+            </div>
+            <div class="stat">
               <span class="stat-value">6</span>
               <span class="stat-label">Target Platforms</span>
-            </div>
-            <div class="stat">
-              <span class="stat-value">0</span>
-              <span class="stat-label">External CDN Deps</span>
-            </div>
-            <div class="stat">
-              <span class="stat-value">MIT</span>
-              <span class="stat-label">Open Source</span>
             </div>
           </div>
         </div>
@@ -120,6 +120,32 @@
       </div>
     </section>
 
+    <!-- Live 3D Demo -->
+    <section id="demo-3d" class="section">
+      <div class="container">
+        <div class="section-head">
+          <span class="eyebrow">Tool #2 · Blood WASM + WebGL2</span>
+          <h2>Real-Time 3D Voxel Engine (1,024 Instances)</h2>
+          <p>
+            A pure-Blood 3D simulation compiled to a zero-import WebAssembly binary (<code>voxel3d.wasm</code>). Blood computes all 1,024 voxel transforms and colors with zero GC pauses, and WebGL2 renders them via a single instanced draw call.
+          </p>
+        </div>
+
+        <div class="showcase-shell">
+          <div class="preview-bar">
+            <div class="preview-window-dots">
+              <span class="dot red"></span>
+              <span class="dot yellow"></span>
+              <span class="dot green"></span>
+            </div>
+            <div class="preview-title">Blood Voxel 3D <span class="preview-badge">WASM Sim · WebGL2 Instanced</span></div>
+            <a href="demos/voxel-3d/index.html" target="_blank" rel="noopener" class="preview-open-link">Open fullscreen ↗</a>
+          </div>
+          <iframe src="demos/voxel-3d/index.html" class="wasm-frame wasm-frame-3d" title="Blood Voxel 3D (Live WASM + WebGL2)" loading="lazy"></iframe>
+        </div>
+      </div>
+    </section>
+
     <!-- Platform Matrix -->
     <section id="platforms" class="section section-alt">
       <div class="container">
@@ -170,47 +196,78 @@
         <div class="tools-grid">
           <article class="tool-card tool-available">
             <div class="tool-top">
-              <span class="tag tag-live">Available</span>
+              <span class="tag tag-live">Live WASM + Native</span>
               <span class="tool-path">tools/ui-showcase</span>
             </div>
             <h3>Cross-Platform UI Showcase</h3>
-            <p>Reference app built with <code>pkg/ui</code> and <code>ui.kit</code> featuring tabs, theme switch, counter controls, vector canvas, and headless unit tests.</p>
+            <p>Reference app built with <code>pkg/ui</code> and <code>ui.kit</code> featuring 4 tabs, buttons, badges, checkboxes, radios, progress/meter, spinner, and vector canvas.</p>
+            <div class="tool-links">
+              <a href="wasm/index.html" target="_blank" rel="noopener" class="tool-link-primary">Launch Demo ↗</a>
+              <a href="https://github.com/samyem/blood-forge/tree/main/tools/ui-showcase" target="_blank" rel="noopener" class="tool-link">Source ↗</a>
+            </div>
             <div class="tool-tags">
               <span>pkg/ui</span><span>ui.app</span><span>Native + WASM</span>
             </div>
           </article>
 
-          <article class="tool-card">
+          <article class="tool-card tool-available">
             <div class="tool-top">
-              <span class="tag tag-planned">Planned</span>
+              <span class="tag tag-live">Live WASM + WebGL2</span>
+              <span class="tool-path">tools/voxel-3d</span>
+            </div>
+            <h3>Voxel 3D Engine</h3>
+            <p>Zero-import Blood WASM simulation of 1,024 lit 3D voxels (Wave Terrain, DNA Helix, Voxel City, radial ripple impulses) rendered via WebGL2 instancing.</p>
+            <div class="tool-links">
+              <a href="demos/voxel-3d/index.html" target="_blank" rel="noopener" class="tool-link-primary">Launch 3D Demo ↗</a>
+              <a href="https://github.com/samyem/blood-forge/tree/main/tools/voxel-3d" target="_blank" rel="noopener" class="tool-link">Source ↗</a>
+            </div>
+            <div class="tool-tags">
+              <span>wasm32</span><span>WebGL2</span><span>Zero-GC</span>
+            </div>
+          </article>
+
+          <article class="tool-card tool-available">
+            <div class="tool-top">
+              <span class="tag tag-live">Live WASM + Native</span>
               <span class="tool-path">tools/data-inspector</span>
             </div>
-            <h3>SQLite / CSV / JSON Inspector</h3>
-            <p>Fast single-binary desktop and browser table viewer leveraging Blood's pure-Blood <code>bsqlite</code>, <code>csv</code>, and <code>json</code> packages.</p>
+            <h3>Data &amp; Table Inspector</h3>
+            <p>Structured dataset viewer built with <code>pkg/ui</code> and <code>ui.kit</code> — switch datasets (Benchmarks, Packages, Logs), filter rows, and toggle Dark/Light theme.</p>
+            <div class="tool-links">
+              <a href="demos/data-inspector/index.html" target="_blank" rel="noopener" class="tool-link-primary">Launch Demo ↗</a>
+              <a href="https://github.com/samyem/blood-forge/tree/main/tools/data-inspector" target="_blank" rel="noopener" class="tool-link">Source ↗</a>
+            </div>
             <div class="tool-tags">
-              <span>bsqlite</span><span>pkg/ui</span><span>csv</span>
+              <span>pkg/ui</span><span>ui.web</span><span>Tables</span>
             </div>
           </article>
 
-          <article class="tool-card">
+          <article class="tool-card tool-available">
             <div class="tool-top">
-              <span class="tag tag-planned">Planned</span>
+              <span class="tag tag-live">Live WASM + Native</span>
               <span class="tool-path">tools/http-studio</span>
             </div>
-            <h3>Minimal Native HTTP Client</h3>
-            <p>Lightweight API request builder and response viewer powered by <code>pkg/http</code> with zero Electron overhead.</p>
+            <h3>HTTP Studio</h3>
+            <p>Minimal API request workbench with method selector (GET/POST/PUT/DELETE), endpoint presets, status badges, latency meter, and Body/Headers tabs.</p>
+            <div class="tool-links">
+              <a href="demos/http-studio/index.html" target="_blank" rel="noopener" class="tool-link-primary">Launch Demo ↗</a>
+              <a href="https://github.com/samyem/blood-forge/tree/main/tools/http-studio" target="_blank" rel="noopener" class="tool-link">Source ↗</a>
+            </div>
             <div class="tool-tags">
-              <span>pkg/http</span><span>pkg/ui</span><span>json</span>
+              <span>pkg/ui</span><span>ui.web</span><span>API Workbench</span>
             </div>
           </article>
 
-          <article class="tool-card">
+          <article class="tool-card tool-available">
             <div class="tool-top">
-              <span class="tag tag-planned">Planned</span>
+              <span class="tag tag-live">Extension</span>
               <span class="tool-path">tools/vscode-blood-lsp</span>
             </div>
             <h3>VS Code / Antigravity LSP Extension</h3>
-            <p>Full LSP client wrapping <code>blood lsp</code> for live diagnostics, hover, go-to-definition, document symbols, and folding.</p>
+            <p>Zero-dependency extension wrapping <code>blood lsp</code> over stdio (live diagnostics, hover, go-to-definition) plus TextMate syntax highlighting and check/test commands.</p>
+            <div class="tool-links">
+              <a href="https://github.com/samyem/blood-forge/tree/main/tools/vscode-blood-lsp" target="_blank" rel="noopener" class="tool-link-primary">Source &amp; Install ↗</a>
+            </div>
             <div class="tool-tags">
               <span>blood lsp</span><span>VS Code</span><span>Antigravity</span>
             </div>

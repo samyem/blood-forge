@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Blood Voxel 3D — Live WASM + WebGL2</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0b0c0f;
+      color: #eef1f6;
+      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+    canvas { display: block; width: 100%; height: 100%; cursor: grab; }
+    canvas:active { cursor: grabbing; }
+    .hud {
+      position: fixed;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      pointer-events: none;
+    }
+    .panel {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+      padding: 6px 8px;
+      border-radius: 10px;
+      background: rgba(14, 16, 22, 0.78);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      backdrop-filter: blur(8px);
+      pointer-events: auto;
+    }
+    button {
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      background: rgba(255, 255, 255, 0.06);
+      color: #eef1f6;
+      padding: 5px 10px;
+      border-radius: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.active, button.primary {
+      background: #e11d48;
+      border-color: #e11d48;
+      color: #fff;
+    }
+    .stats {
+      font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #cbd5e1;
+      padding: 6px 10px;
+    }
+    .hint {
+      position: fixed;
+      bottom: 10px;
+      left: 12px;
+      font: 11px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: rgba(203, 213, 225, 0.7);
+      pointer-events: none;
+    }
+    #err {
+      position: fixed;
+      inset: 24px;
+      padding: 16px;
+      border-radius: 10px;
+      background: #2b0f17;
+      border: 1px solid #e11d48;
+      color: #fda4af;
+      font: 13px ui-monospace, monospace;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="gl"></canvas>
+  <div class="hud">
+    <div class="panel">
+      <button class="mode-btn active" data-mode="0">Wave Terrain</button>
+      <button class="mode-btn" data-mode="1">DNA Helix</button>
+      <button class="mode-btn" data-mode="2">Voxel City</button>
+      <button class="primary" id="btn-pulse">Pulse</button>
+      <button id="btn-pause">Pause</button>
+    </div>
+    <div class="panel stats" id="stats">Loading voxel3d.wasm...</div>
+  </div>
+  <div class="hint">Drag to orbit · Scroll to zoom · Click Pulse for a Blood WASM ripple</div>
+  <pre id="err" hidden></pre>
+
+  <script type="module">
+    const errEl = document.getElementById('err');
+    const statsEl = document.getElementById('stats');
+    const canvas = document.getElementById('gl');
+
+    function fail(e) {
+      errEl.hidden = false;
+      errEl.textContent = String(e?.message || e);
+    }
+
+    const gl = canvas.getContext('webgl2', { antialias: true });
+    if (!gl) {
+      fail('WebGL2 is required for this 3D demo.');
+      throw new Error('No WebGL2');
+    }
+
+    const VS = `#version 300 es
+    layout(location=0) in vec3 aPos;
+    layout(location=1) in vec3 aNorm;
+    layout(location=2) in vec4 aInstPosScale; // x, y, z, scale_y
+    layout(location=3) in vec4 aInstColorRot; // r, g, b, rot_y
+    uniform mat4 uViewProj;
+    out vec3 vNorm;
+    out vec3 vColor;
+    void main() {
+      float ry = aInstColorRot.w;
+      float c = cos(ry), s = sin(ry);
+      vec3 p = vec3(aPos.x * 0.82, aPos.y * aInstPosScale.w, aPos.z * 0.82);
+      vec3 rp = vec3(p.x * c - p.z * s, p.y, p.x * s + p.z * c);
+      vec3 rn = vec3(aNorm.x * c - aNorm.z * s, aNorm.y, aNorm.x * s + aNorm.z * c);
+      gl_Position = uViewProj * vec4(rp + aInstPosScale.xyz, 1.0);
+      vNorm = normalize(rn);
+      vColor = aInstColorRot.rgb;
+    }`;
+
+    const FS = `#version 300 es
+    precision highp float;
+    in vec3 vNorm;
+    in vec3 vColor;
+    out vec4 outColor;
+    void main() {
+      vec3 light = normalize(vec3(0.55, 0.9, 0.45));
+      float diff = max(dot(vNorm, light), 0.0);
+      vec3 rim = vec3(0.08, 0.1, 0.16) * (0.5 + 0.5 * vNorm.y);
+      vec3 col = vColor * (0.34 + 0.78 * diff) + rim;
+      outColor = vec4(col, 1.0);
+    }`;
+
+    function compile(type, src) {
+      const sh = gl.createShader(type);
+      gl.shaderSource(sh, src);
+      gl.compileShader(sh);
+      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
+      return sh;
+    }
+
+    const prog = gl.createProgram();
+    gl.attachShader(prog, compile(gl.VERTEX_SHADER, VS));
+    gl.attachShader(prog, compile(gl.FRAGMENT_SHADER, FS));
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
+    const uViewProj = gl.getUniformLocation(prog, 'uViewProj');
+
+    // Unit cube (36 vertices: pos + normal)
+    const faces = [
+      [[0,0,1], [-0.5,-0.5, 0.5],[ 0.5,-0.5, 0.5],[ 0.5, 0.5, 0.5],[-0.5, 0.5, 0.5]],
+      [[0,0,-1],[ 0.5,-0.5,-0.5],[-0.5,-0.5,-0.5],[-0.5, 0.5,-0.5],[ 0.5, 0.5,-0.5]],
+      [[1,0,0], [ 0.5,-0.5, 0.5],[ 0.5,-0.5,-0.5],[ 0.5, 0.5,-0.5],[ 0.5, 0.5, 0.5]],
+      [[-1,0,0],[-0.5,-0.5,-0.5],[-0.5,-0.5, 0.5],[-0.5, 0.5, 0.5],[-0.5, 0.5,-0.5]],
+      [[0,1,0], [-0.5, 0.5, 0.5],[ 0.5, 0.5, 0.5],[ 0.5, 0.5,-0.5],[-0.5, 0.5,-0.5]],
+      [[0,-1,0],[-0.5,-0.5,-0.5],[ 0.5,-0.5,-0.5],[ 0.5,-0.5, 0.5],[-0.5,-0.5, 0.5]],
+    ];
+    const verts = [];
+    for (const [n, a, b, c, d] of faces) {
+      for (const p of [a, b, c, a, c, d]) verts.push(...p, ...n);
+    }
+
+    const vao = gl.createVertexArray();
+    gl.bindVertexArray(vao);
+    const vbo = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0);
+    gl.vertexAttribPointer(0, 3, gl.FLOAT, false, 24, 0);
+    gl.enableVertexAttribArray(1);
+    gl.vertexAttribPointer(1, 3, gl.FLOAT, false, 24, 12);
+
+    const instBuf = gl.createBuffer();
+    gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+    gl.enableVertexAttribArray(2);
+    gl.vertexAttribPointer(2, 4, gl.FLOAT, false, 32, 0);
+    gl.vertexAttribDivisor(2, 1);
+    gl.enableVertexAttribArray(3);
+    gl.vertexAttribPointer(3, 4, gl.FLOAT, false, 32, 16);
+    gl.vertexAttribDivisor(3, 1);
+
+    // Simple column-major matrix math
+    function perspective(fov, aspect, near, far) {
+      const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+      return [
+        f / aspect, 0, 0, 0,
+        0, f, 0, 0,
+        0, 0, (far + near) * nf, -1,
+        0, 0, 2 * far * near * nf, 0,
+      ];
+    }
+    function lookAt(eye, target) {
+      let fx = target[0]-eye[0], fy = target[1]-eye[1], fz = target[2]-eye[2];
+      let fl = Math.hypot(fx, fy, fz); fx/=fl; fy/=fl; fz/=fl;
+      let rx = -fz, ry = 0, rz = fx;
+      let rl = Math.hypot(rx, ry, rz); rx/=rl; ry/=rl; rz/=rl;
+      const ux = ry*fz - rz*fy, uy = rz*fx - rx*fz, uz = rx*fy - ry*fx;
+      return [
+        rx, ux, -fx, 0,
+        ry, uy, -fy, 0,
+        rz, uz, -fz, 0,
+        -(rx*eye[0]+ry*eye[1]+rz*eye[2]),
+        -(ux*eye[0]+uy*eye[1]+uz*eye[2]),
+        (fx*eye[0]+fy*eye[1]+fz*eye[2]),
+        1,
+      ];
+    }
+    function mul(a, b) {
+      const o = new Float32Array(16);
+      for (let c = 0; c < 4; c++)
+        for (let r = 0; r < 4; r++)
+          o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+      return o;
+    }
+
+    // Load Blood zero-import WASM module
+    const res = await fetch('./voxel3d.wasm');
+    if (!res.ok) throw new Error(`Failed to fetch voxel3d.wasm (${res.status})`);
+    const bytes = await res.arrayBuffer();
+    const { instance: { exports: wasm } } = await WebAssembly.instantiate(bytes, {});
+    if (typeof wasm.__wasm_call_ctors === 'function') wasm.__wasm_call_ctors();
+
+    const handle = wasm.voxel_init();
+    const count = wasm.voxel_count() >>> 0;
+    const stride = wasm.voxel_stride() >>> 0;
+    const floatCount = count * stride;
+    const byteLen = floatCount * 4;
+    const ptr = wasm.blood_alloc(byteLen, 16) >>> 0;
+    gl.bufferData(gl.ARRAY_BUFFER, byteLen, gl.DYNAMIC_DRAW);
+
+    let mode = 0, paused = false, yaw = 0.65, pitch = 0.52, dist = 42;
+    let dragging = false, lx = 0, ly = 0;
+
+    document.querySelectorAll('.mode-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        mode = Number(btn.dataset.mode);
+        document.querySelectorAll('.mode-btn').forEach((b) => b.classList.toggle('active', b === btn));
+      });
+    });
+    document.getElementById('btn-pulse').addEventListener('click', () => {
+      wasm.voxel_pulse(handle, (Math.random() - 0.5) * 18, (Math.random() - 0.5) * 18);
+    });
+    const pauseBtn = document.getElementById('btn-pause');
+    pauseBtn.addEventListener('click', () => {
+      paused = !paused;
+      pauseBtn.textContent = paused ? 'Resume' : 'Pause';
+    });
+
+    canvas.addEventListener('pointerdown', (e) => { dragging = true; lx = e.clientX; ly = e.clientY; canvas.setPointerCapture(e.pointerId); });
+    canvas.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      yaw += (e.clientX - lx) * 0.008;
+      pitch = Math.max(0.15, Math.min(1.42, pitch + (e.clientY - ly) * 0.008));
+      lx = e.clientX; ly = e.clientY;
+    });
+    canvas.addEventListener('pointerup', () => { dragging = false; });
+    canvas.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      dist = Math.max(18, Math.min(80, dist + e.deltaY * 0.03));
+    }, { passive: false });
+
+    let last = performance.now(), frames = 0, fpsTimer = last, fps = 60, lastStepMs = 0;
+    function frame(now) {
+      const dt = (now - last) / 1000;
+      last = now;
+      if (!paused && !dragging) yaw += dt * 0.12;
+
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const w = Math.floor(canvas.clientWidth * dpr), h = Math.floor(canvas.clientHeight * dpr);
+      if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+
+      const t0 = performance.now();
+      wasm.voxel_step(handle, paused ? 0 : dt, mode);
+      wasm.voxel_read(handle, ptr, floatCount);
+      lastStepMs = performance.now() - t0;
+
+      // Zero-copy view into Blood WASM linear memory uploaded straight to GPU
+      const view = new Float32Array(wasm.memory.buffer, ptr, floatCount);
+      gl.bindBuffer(gl.ARRAY_BUFFER, instBuf);
+      gl.bufferSubData(gl.ARRAY_BUFFER, 0, view);
+
+      gl.viewport(0, 0, w, h);
+      gl.enable(gl.DEPTH_TEST);
+      gl.clearColor(0.043, 0.047, 0.06, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+      const eye = [Math.cos(yaw) * Math.cos(pitch) * dist, Math.sin(pitch) * dist + 2, Math.sin(yaw) * Math.cos(pitch) * dist];
+      const vp = mul(perspective(0.78, w / Math.max(1, h), 0.5, 200), lookAt(eye, [0, 1.5, 0]));
+      gl.useProgram(prog);
+      gl.uniformMatrix4fv(uViewProj, false, vp);
+      gl.bindVertexArray(vao);
+      gl.drawArraysInstanced(gl.TRIANGLES, 0, 36, count);
+
+      frames++;
+      if (now - fpsTimer >= 500) {
+        fps = Math.round(frames * 1000 / (now - fpsTimer));
+        frames = 0; fpsTimer = now;
+        statsEl.textContent = `${count} voxels · ${fps} FPS · WASM step ${lastStepMs.toFixed(2)} ms`;
+      }
+      requestAnimationFrame(frame);
+    }
+    requestAnimationFrame(frame);
+  </script>
+</body>
+</html>

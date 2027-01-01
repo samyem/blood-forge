@@ -1,0 +1,172 @@
+/// Blood Data Inspector (`tools/data-inspector`) — Native + Live WebAssembly CSV/Table Explorer.
+namespace data_inspector
+
+@derive(Copy, Eq)
+pub enum Dataset {
+    Benchmarks
+    Packages
+    Logs
+}
+
+@derive(Copy, Eq)
+pub enum Filter {
+    All
+    Highlighted
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    SelectDataset(Dataset)
+    SetFilter(Filter)
+    ToggleTheme
+}
+
+@derive(Copy)
+pub struct State {
+    pub dataset: Dataset = .Benchmarks
+    pub filter: Filter = .All
+    pub dark: bool = true
+}
+
+pub struct TableRow {
+    pub c1: str
+    pub c2: str
+    pub c3: str
+    pub c4: str
+    pub highlight: bool
+}
+
+fn dataset_label(d: Dataset) -> str {
+    match d {
+        .Benchmarks => "Benchmarks"
+        .Packages => "Blood Packages"
+        .Logs => "Server Logs"
+    }
+}
+
+fn headers_for(d: Dataset) -> TableRow {
+    match d {
+        .Benchmarks => TableRow { c1: "Workload", c2: "Blood", c3: "Baseline", c4: "Status", highlight: false }
+        .Packages => TableRow { c1: "Package", c2: "Kind", c3: "Caps", c4: "Notes", highlight: false }
+        .Logs => TableRow { c1: "Time", c2: "Level", c3: "Service", c4: "Message", highlight: false }
+    }
+}
+
+pub fn rows_for(d: Dataset) -> Vec<TableRow> {
+    let out: Vec<TableRow> = []
+    match d {
+        .Benchmarks => {
+            out.push(TableRow { c1: "ClickBench 100M (on-disk)", c2: "12.57s", c3: "ClickHouse 8.58s", c4: "Fast", highlight: true })
+            out.push(TableRow { c1: "blood check (incremental)", c2: "0.20s", c3: "Full rebuild 8s+", c4: "Fast", highlight: true })
+            out.push(TableRow { c1: "ui-showcase.exe (Win D3D12)", c2: "1.5 MB", c3: "Electron ~120 MB", c4: "Fast", highlight: true })
+            out.push(TableRow { c1: "surface.wasm (ui.web)", c2: "976 KB", c3: "JS SPA ~1.5 MB", c4: "Normal", highlight: false })
+            out.push(TableRow { c1: "voxel3d.wasm (1024 voxels)", c2: "0.4 ms/f", c3: "Zero GC pauses", c4: "Fast", highlight: true })
+        }
+        .Packages => {
+            out.push(TableRow { c1: "ui", c2: "ffi", c3: "none", c4: "Native Win/Mac/Linux + Web/iOS/Android", highlight: false })
+            out.push(TableRow { c1: "ui.web", c2: "pure+ffi", c3: "none", c4: "Zero-import browser surface", highlight: true })
+            out.push(TableRow { c1: "tui", c2: "pure", c3: "none", c4: "Terminal UI over pkg/terminal", highlight: true })
+            out.push(TableRow { c1: "csv", c2: "pure", c3: "none", c4: "CSV and TSV reader/writer", highlight: true })
+            out.push(TableRow { c1: "bsqlite", c2: "pure", c3: "Fs,Clock", c4: "Pure-Blood SQLite 3 engine", highlight: true })
+            out.push(TableRow { c1: "http", c2: "pure", c3: "Net,Fs", c4: "HTTP/1.1 + HTTP/2 client/server", highlight: false })
+        }
+        .Logs => {
+            out.push(TableRow { c1: "09:12:01", c2: "INFO", c3: "compiler", c4: "Incremental check ok (184 ms)", highlight: false })
+            out.push(TableRow { c1: "09:12:03", c2: "OK", c3: "test", c4: "4 passed, 0 failed, 0 refused", highlight: true })
+            out.push(TableRow { c1: "09:12:05", c2: "WARN", c3: "linker", c4: "Using VS 2019 BuildTools CRT", highlight: false })
+            out.push(TableRow { c1: "09:12:09", c2: "OK", c3: "wasm", c4: "Built surface.wasm (975.9 KB)", highlight: true })
+            out.push(TableRow { c1: "09:12:14", c2: "INFO", c3: "pages", c4: "Deployed to GitHub Pages", highlight: false })
+        }
+    }
+    out
+}
+
+pub fn visible_count(d: Dataset, f: Filter) -> u64 {
+    let rows = rows_for(d)
+    let n = 0u64
+    for r in rows {
+        if f == .All || r.highlight { n += 1u64 }
+    }
+    n
+}
+
+fn draw(s: State, mut v: ui.View<Msg>) {
+    let tok: ui.tokens.Theme = if s.dark { .Dark } else { .Light }
+    let t = if s.dark { ui.Theme.dark() } else { ui.Theme.light() }
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(20.0) })
+    let card = v.style(ui.Style { bg: .Some(t.surface), pad: ui.Insets.all(14.0), radius: 10.0 })
+    let hdr_bg = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.xy(10.0, 6.0), radius: 6.0 })
+    let row_st = v.style(ui.Style { pad: ui.Insets.xy(10.0, 6.0) })
+
+    let rows = rows_for(s.dataset)
+    let hdr = headers_for(s.dataset)
+    let shown = visible_count(s.dataset, s.filter)
+
+    v.col("root", ui.Box { h: .Fill, gap: 14.0, style: root }) { mut v =>
+        v.row("header", ui.Box { gap: 12.0, align: .Center, justify: .SpaceBetween }) { mut v =>
+            v.text("title", "Blood Data Inspector", ui.StyleId.none())
+            v.row("badges", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                ui.kit.badge(mut v, "b_ds", dataset_label(s.dataset), .Accent, tok)
+                ui.kit.badge(mut v, "b_rows", "${shown} / ${rows.len()} rows", .Ok, tok)
+                ui.kit.badge(mut v, "b_cols", "4 cols", .Neutral, tok)
+            }
+        }
+
+        v.row("toolbar", ui.Box { gap: 8.0, align: .Center, justify: .SpaceBetween }) { mut v =>
+            v.row("ds_tabs", ui.Box { gap: 6.0 }) { mut v =>
+                let k1: ui.kit.ButtonKind = if s.dataset == .Benchmarks { .Primary } else { .Secondary }
+                let k2: ui.kit.ButtonKind = if s.dataset == .Packages { .Primary } else { .Secondary }
+                let k3: ui.kit.ButtonKind = if s.dataset == .Logs { .Primary } else { .Secondary }
+                ui.kit.button(mut v, "ds_bench", "Benchmarks", ui.kit.ButtonStyle { kind: k1, size: .Sm }, tok, .SelectDataset(.Benchmarks))
+                ui.kit.button(mut v, "ds_pkgs", "Packages", ui.kit.ButtonStyle { kind: k2, size: .Sm }, tok, .SelectDataset(.Packages))
+                ui.kit.button(mut v, "ds_logs", "Logs", ui.kit.ButtonStyle { kind: k3, size: .Sm }, tok, .SelectDataset(.Logs))
+            }
+            v.row("filters", ui.Box { gap: 6.0, align: .Center }) { mut v =>
+                let fa: ui.kit.ButtonKind = if s.filter == .All { .Primary } else { .Ghost }
+                let fh: ui.kit.ButtonKind = if s.filter == .Highlighted { .Primary } else { .Ghost }
+                ui.kit.button(mut v, "f_all", "All", ui.kit.ButtonStyle { kind: fa, size: .Sm }, tok, .SetFilter(.All))
+                ui.kit.button(mut v, "f_hi", "Highlighted", ui.kit.ButtonStyle { kind: fh, size: .Sm }, tok, .SetFilter(.Highlighted))
+                ui.kit.switch(mut v, "theme_switch", "Dark", s.dark, .ToggleTheme, tok)
+            }
+        }
+
+        v.col("table", ui.Box { h: .Fill, gap: 6.0, style: card }) { mut v =>
+            v.row("th", ui.Box { gap: 12.0, style: hdr_bg }) { mut v =>
+                v.text("h1", hdr.c1, ui.StyleId.none())
+                v.text("h2", hdr.c2, ui.StyleId.none())
+                v.text("h3", hdr.c3, ui.StyleId.none())
+                v.text("h4", hdr.c4, ui.StyleId.none())
+            }
+            let i = 0u64
+            for r in rows {
+                if s.filter == .All || r.highlight {
+                    v.row("r_${i}", ui.Box { gap: 12.0, align: .Center, style: row_st }) { mut v =>
+                        v.text("c1_${i}", r.c1, ui.StyleId.none())
+                        v.text("c2_${i}", r.c2, ui.StyleId.none())
+                        v.text("c3_${i}", r.c3, ui.StyleId.none())
+                        if r.highlight {
+                            ui.kit.badge(mut v, "c4_${i}", r.c4, .Ok, tok)
+                        } else {
+                            v.text("c4_${i}", r.c4, ui.StyleId.none())
+                        }
+                    }
+                }
+                i += 1u64
+            }
+        }
+    }
+}
+
+fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .SelectDataset(d) => s.dataset = d
+        .SetFilter(f) => s.filter = f
+        .ToggleTheme => s.dark = !s.dark
+    }
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("Blood Data Inspector", 780.0, 480.0, State {}, draw, on)
+    }
+}

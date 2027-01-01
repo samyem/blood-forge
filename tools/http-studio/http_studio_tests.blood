@@ -1,0 +1,25 @@
+namespace http_studio
+
+fn on_test(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    on(mut s, move msg, mut cmds)
+    move cmds
+}
+
+test "status codes match method and endpoint" {
+    let (s1, _) = status_for(.Get, .Health)
+    assert s1 == "200 OK"
+    let (s2, _) = status_for(.Post, .Health)
+    assert s2 == "201 Created"
+    let (s3, _) = status_for(.Get, .NotFound)
+    assert s3 == "404 Not Found"
+}
+
+test "send request increments counter" {
+    let s = State {}
+    let w = ui.Scene.open<Msg>(128, 760.0, 460.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let send = ui.key("root").child("method_bar").child("btn_send")
+    w.input_with(mut s, .Activate { id: send }, draw, on_test)
+    assert s.sent_count == 2u64
+}

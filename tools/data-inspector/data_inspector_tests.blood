@@ -1,0 +1,23 @@
+namespace data_inspector
+
+fn on_test(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    on(mut s, move msg, mut cmds)
+    move cmds
+}
+
+test "dataset switching and filtering" {
+    assert visible_count(.Benchmarks, .All) == 5u64
+    assert visible_count(.Benchmarks, .Highlighted) == 4u64
+    assert visible_count(.Packages, .All) == 6u64
+    assert visible_count(.Logs, .Highlighted) == 2u64
+}
+
+test "headless dataset tab switch" {
+    let s = State {}
+    let w = ui.Scene.open<Msg>(128, 780.0, 480.0)
+    let sh = ui.FakeShell {}
+    let _ = w.step_with(s, mut sh, ui.OutlineText {}, draw)
+    let pkgs = ui.key("root").child("toolbar").child("ds_tabs").child("ds_pkgs")
+    w.input_with(mut s, .Activate { id: pkgs }, draw, on_test)
+    assert s.dataset == .Packages
+}

@@ -1,0 +1,22 @@
+namespace voxel_3d
+
+test "step populates 1024 voxels across all modes" {
+    let w = World.new()
+    for mode in 0u32..3u32 {
+        let n = w.step(0.016, mode)
+        assert n == 1024u32
+        assert w.data[3u64] > 0.0
+    }
+}
+
+test "pulse adds ripple energy that decays over time" {
+    let w = World.new()
+    let _ = w.step(0.016, 0u32)
+    w.pulse(0.0, 0.0)
+    assert w.pulse_amp > 2.0
+    let before = w.pulse_amp
+    for _ in 0u64..10u64 {
+        let _ = w.step(0.03, 0u32)
+    }
+    assert w.pulse_amp < before
+}

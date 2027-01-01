@@ -31,12 +31,14 @@ jobs:
           echo "$env:LOCALAPPDATA\Programs\Blood\bin" >> "$env:GITHUB_PATH"
           echo "C:\Program Files\LLVM\bin" >> "$env:GITHUB_PATH"
 
-      - name: Check & test ui-showcase
-        working-directory: tools/ui-showcase
+      - name: Check & test all Blood tools
+        shell: bash
         run: |
           blood --version
-          blood check
-          blood test
+          for dir in tools/ui-showcase tools/voxel-3d tools/data-inspector tools/http-studio; do
+            echo "=== $dir ==="
+            (cd "$dir" && blood check && blood test)
+          done
 
   deploy-site:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'

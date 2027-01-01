@@ -1,0 +1,55 @@
+{
+  "name": "blood-lsp",
+  "displayName": "Blood LSP",
+  "description": "Blood language support with built-in `blood lsp` client (diagnostics, hover, go-to-definition, symbols) plus check/test commands.",
+  "version": "0.1.0",
+  "publisher": "samyem",
+  "license": "MIT",
+  "engines": {
+    "vscode": "^1.75.0"
+  },
+  "categories": [
+    "Programming Languages"
+  ],
+  "activationEvents": [
+    "onLanguage:blood"
+  ],
+  "main": "./extension.js",
+  "contributes": {
+    "languages": [
+      {
+        "id": "blood",
+        "aliases": ["Blood"],
+        "extensions": [".blood"],
+        "configuration": "./language-configuration.json"
+      }
+    ],
+    "grammars": [
+      {
+        "language": "blood",
+        "scopeName": "source.blood",
+        "path": "./blood.tmLanguage.json"
+      }
+    ],
+    "commands": [
+      { "command": "blood.check", "title": "Blood: Run Check" },
+      { "command": "blood.test", "title": "Blood: Run Tests" },
+      { "command": "blood.restartLsp", "title": "Blood: Restart Language Server" }
+    ],
+    "configuration": {
+      "title": "Blood",
+      "properties": {
+        "blood.executablePath": {
+          "type": "string",
+          "default": "blood",
+          "description": "Path to the `blood` compiler executable."
+        },
+        "blood.enableLsp": {
+          "type": "boolean",
+          "default": true,
+          "description": "Enable the built-in `blood lsp` stdio language server."
+        }
+      }
+    }
+  }
+}

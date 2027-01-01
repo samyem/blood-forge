@@ -1,0 +1,5 @@
+Package {
+    name: "voxel_3d"
+    version: "0.1.0"
+    ffi: Ffi { symbols: ["voxel_init", "voxel_step", "voxel_pulse", "voxel_read", "voxel_count", "voxel_stride", "voxel_close"] }
+}
