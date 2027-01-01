@@ -97,5 +97,16 @@ Lock {
       hash: "blake3:af5bfe939b4dddacb9a910e3bdeb1a7caf8ab304218b64d25d1350fd54d75646"
       path: "pkg/ui/tokens"
     }
+    LockedDep {
+      name: "ui.web"
+      url: "https://github.com/anomalyco/blood.git"
+      version: "0.1.0"
+      ref: "refs/tags/v0.0.30"
+      commit: "c28f09053cb2fdabfd3bd6ee6aa8222ad3614309"
+      hash: "blake3:827a52836ded20dc0a846263085811ec2a54f2c0fac6a8be402da3e7c8b9283a"
+      path: "pkg/ui/web"
+      deps: ["abi", "ui", "ui.authority", "ui.doc"]
+      allow_ffi: true
+    }
   ]
 }
